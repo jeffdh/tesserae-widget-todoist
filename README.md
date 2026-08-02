@@ -23,3 +23,7 @@ Settings → Widgets → Browse community widgets → Install.
 ## License
 
 AGPL-3.0-or-later. See [LICENSE](LICENSE).
+
+## Testers wanted
+
+This widget shipped built against the Todoist API docs but hasn't been exercised with a live token yet (the author doesn't use Todoist). If you install it, please [open an issue](https://github.com/dmellok/tesserae-widget-todoist/issues) with what worked or broke — especially which API version answered (unified v1 vs REST v2 fallback) and any filter queries that misbehave.
