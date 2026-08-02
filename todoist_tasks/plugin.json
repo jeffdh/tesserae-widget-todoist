@@ -1,0 +1,94 @@
+{
+  "tesserae_compat": "1.x",
+  "name": "Todoist, Tasks",
+  "version": "0.1.0",
+  "kind": "widget",
+  "description": "Open Todoist tasks for any filter query (today | overdue, #Work, p1, 7 days, …), sorted overdue-first with priority colours, due dates and project names. Uses your personal API token (Todoist → Settings → Integrations → Developer), read-only.",
+  "icon": "ph-checks",
+  "supports": { "sizes": ["xs", "sm", "md", "lg"] },
+  "requires": ["network:api.todoist.com", "settings:plugin"],
+  "render": { "needs_network": false },
+  "settings": [
+    {
+      "name": "api_token",
+      "type": "string",
+      "label": "Todoist API token",
+      "help": "Todoist → Settings → Integrations → Developer → API token. Read access is all the widget uses.",
+      "secret": true,
+      "default": ""
+    }
+  ],
+  "cell_options": [
+    {
+      "name": "filter",
+      "type": "string",
+      "label": "Filter query",
+      "help": "Any Todoist filter: today | overdue, #Work, p1, 7 days, @label …",
+      "placeholder": "today | overdue",
+      "default": "today | overdue"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "label": "Title",
+      "placeholder": "Todoist",
+      "default": "Todoist"
+    },
+    {
+      "name": "limit",
+      "type": "select",
+      "label": "Max tasks shown",
+      "default": "8",
+      "choices": [
+        { "value": "5", "label": "5" },
+        { "value": "8", "label": "8" },
+        { "value": "12", "label": "12" },
+        { "value": "20", "label": "20" }
+      ]
+    },
+    {
+      "name": "refresh_min",
+      "type": "select",
+      "label": "Refresh",
+      "default": "15",
+      "choices": [
+        { "value": "5", "label": "Every 5 min" },
+        { "value": "15", "label": "Every 15 min" },
+        { "value": "60", "label": "Hourly" }
+      ]
+    },
+    { "name": "show_due", "type": "boolean", "label": "Show due dates", "default": true },
+    { "name": "show_project", "type": "boolean", "label": "Show project names", "default": true }
+  ],
+  "fragments": [
+    { "id": "full", "label": "Task list", "w": 300, "h": 220, "icon": "ph-checks" },
+    { "id": "count", "label": "Due count", "w": 120, "h": 120, "icon": "ph-number-circle-three" }
+  ],
+  "data_schema": {
+    "fields": [
+      { "name": "title", "type": "str", "label": "Title" },
+      { "name": "total", "type": "num", "label": "Open tasks (after filter)" },
+      { "name": "overdue_count", "type": "num", "label": "Overdue tasks" },
+      { "name": "today_count", "type": "num", "label": "Due today" },
+      { "name": "items", "type": "arr", "label": "Tasks" },
+      { "name": "filter", "type": "str", "label": "Filter query" }
+    ],
+    "sample": {
+      "title": "Todoist",
+      "filter": "today | overdue",
+      "items": [
+        { "content": "Renew car registration", "priority": 4, "due_date": "2026-07-30", "due": "Jul 30", "has_time": false, "recurring": false, "overdue": true, "today": false, "project": "Life admin", "labels": [] },
+        { "content": "Water the plants", "priority": 2, "due_date": "2026-08-02", "due": "every 3 days", "has_time": false, "recurring": true, "overdue": false, "today": true, "project": "Home", "labels": [] },
+        { "content": "Draft Q3 report", "priority": 3, "due_date": "2026-08-02", "due": "today", "has_time": false, "recurring": false, "overdue": false, "today": true, "project": "Work", "labels": ["deep-work"] },
+        { "content": "Book dentist", "priority": 1, "due_date": "2026-08-02", "due": "today", "has_time": false, "recurring": false, "overdue": false, "today": true, "project": "Life admin", "labels": [] }
+      ],
+      "total": 4,
+      "shown": 4,
+      "overdue_count": 1,
+      "today_count": 3,
+      "empty": false,
+      "fetched_at": 1754090000,
+      "date": "2026-08-02"
+    }
+  }
+}
