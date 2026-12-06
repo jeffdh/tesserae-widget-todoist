@@ -3,22 +3,30 @@
   "name": "Todoist, Tasks",
   "version": "0.1.0",
   "kind": "widget",
-  "description": "Open Todoist tasks for any filter query (today | overdue, #Work, p1, 7 days, …), sorted overdue-first with priority colours, due dates and project names. Uses your personal API token (Todoist → Settings → Integrations → Developer), read-only.",
+  "description": "Open Todoist tasks for any filter query (today | overdue, #Work, p1, 7 days, …), sorted overdue-first with priority colours, due dates and project names. Checklist mode shows today’s open and completed occurrences and supports optional tap to complete.",
   "icon": "ph-checks",
   "supports": { "sizes": ["xs", "sm", "md", "lg"] },
-  "requires": ["network:api.todoist.com", "settings:plugin"],
+  "requires": ["network:api.todoist.com", "settings:plugin", "settings:app"],
   "render": { "needs_network": false },
+  "actions": ["complete"],
   "settings": [
     {
       "name": "api_token",
       "type": "string",
       "label": "Todoist API token",
-      "help": "Todoist → Settings → Integrations → Developer → API token. Read access is all the widget uses.",
+      "help": "Todoist → Settings → Integrations → Developer → API token. Enable completion in individual checklist cells.",
       "secret": true,
       "default": ""
     }
   ],
   "cell_options": [
+    {
+      "name": "mode", "type": "select", "label": "Display", "default": "open",
+      "choices": [{"value":"open","label":"Open tasks"}, {"value":"checklist","label":"Daily checklist"}]
+    },
+    {"name": "project_id", "type": "string", "label": "Checklist project ID", "default": "", "help": "A project ID selects this project. Leave blank to use the filter query."},
+    {"name": "progress", "type": "boolean", "label": "Checklist progress bar", "default": true},
+    {"name": "allow_complete", "type": "boolean", "label": "Allow checklist completion", "default": false},
     {
       "name": "filter",
       "type": "string",

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+widget=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+cd "${TESSERAE_CHECKOUT:-$widget/../tesserae}"
+export PYTHONPATH="$PWD:$widget/todoist_tasks"
+.venv/bin/python -m pytest -q tests/test_manifest_stability.py "$widget/todoist_tasks/tests" -k 'not chromium'
+# Playwright ships Node with the host virtual environment.
+node_bin=$(.venv/bin/python -c 'from playwright._impl._driver import compute_driver_executable; print(compute_driver_executable()[0])')
+"$node_bin" --test "$widget/todoist_tasks/tests/test_client.mjs"

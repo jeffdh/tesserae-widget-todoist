@@ -1,0 +1,14 @@
+# Overlay for the existing Tesserae Compose project on the Pi.
+# The base file supplies the network configuration and persistent /app/data.
+services:
+  tesserae:
+    image: tesserae:interactive-todoist
+    pull_policy: never
+    build:
+      context: ${HOME}/code/tesserae
+    volumes:
+      - ${HOME}/code/tesserae/app:/app/app:ro
+      - ${HOME}/code/tesserae/schema:/app/schema:ro
+      - ${HOME}/code/tesserae/templates:/app/templates:ro
+      - ${HOME}/code/tesserae/static:/app/static:ro
+      - ${HOME}/code/tesserae-widget-todoist/todoist_tasks:/app/data/marketplace/todoist_tasks:ro

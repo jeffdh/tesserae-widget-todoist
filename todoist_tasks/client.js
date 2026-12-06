@@ -32,7 +32,7 @@ export default function render(shadow, ctx) {
   const opts = ctx?.cell?.options || {};
   const showProject = opts.show_project !== false;
   const showDue = opts.show_due !== false;
-  const title = data.title || "Todoist";
+  const title = data.title || opts.title || "Todoist";
   const css = `<link rel="stylesheet" href="/static/style/spectra-widgets.css">`;
 
   if (data.error) {
@@ -49,6 +49,8 @@ export default function render(shadow, ctx) {
   const total = data.total ?? 0;
 
   if (fragment === "count") {
+    const dueCount = opts.mode === "checklist" ? Math.max(0, total - (data.done ?? 0)) : total;
+    const label = data.stale ? "last known" : overdue > 0 ? `${overdue} overdue` : "tasks due";
     shadow.innerHTML = `
       ${css}
       <style>
@@ -64,8 +66,37 @@ export default function render(shadow, ctx) {
       </style>
       <div class="w" data-widget="todoist_tasks">
         <div class="count-wrap">
-          <div class="count-num">${total}</div>
-          <div class="count-label">${overdue > 0 ? `${overdue} overdue` : "tasks due"}</div>
+          <div class="count-num">${escapeHtml(dueCount)}</div>
+          <div class="count-label">${escapeHtml(label)}</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (opts.mode === "checklist") {
+    const rows = (data.rows || []).map((row, index) => {
+      const target = row.ref ? ` data-widget-row="${escapeHtml(row.ref)}"` : "";
+      const label = escapeHtml(row.title);
+      return `<div class="list-row ${index % 2 ? "is-zebra" : ""}"${target}>
+        <div class="list-lead">
+          <span aria-hidden="true">${row.checked ? "☑" : "☐"}</span>
+          <span class="list-title">${row.checked ? `<s>${label}</s>` : label}</span>
+        </div>
+      </div>`;
+    }).join("");
+    const done = Number(data.done) || 0;
+    const progress = opts.progress !== false && total > 0
+      ? `<progress aria-label="Completed tasks" value="${done}" max="${Number(total)}"></progress>`
+      : "";
+    shadow.innerHTML = `
+      ${css}
+      <style>progress { width: 100%; accent-color: var(--accent-3); }</style>
+      <div class="w" data-widget="todoist_tasks">
+        <div class="w-title"><h3>${escapeHtml(title)}</h3><span class="w-title-meta">${done} / ${Number(total)}</span></div>
+        ${progress}
+        <div class="w-body list-body">
+          ${rows || (data.stale ? "" : '<p class="u-muted">No tasks today</p>')}
+          ${data.stale ? '<p class="u-muted">Last available checklist</p>' : ""}
         </div>
       </div>`;
     return;

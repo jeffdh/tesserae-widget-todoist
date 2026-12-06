@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E1003 · Local Todoist checklist</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 1rem auto; padding: 0 1rem; max-width: 74rem; background: #eeefec;
+         color: #1f2422; font: 1rem system-ui, sans-serif }
+  header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem }
+  h1 { font-size: 1.2rem; margin: 0 }
+  #panel { position: relative; background: white; border: 1px solid #92948e }
+  canvas { width: 100%; height: auto; display: block }
+  button { position: absolute; background: transparent; border: 0; cursor: pointer }
+  button:hover, button:focus-visible { outline: 2px solid #26705f; outline-offset: -2px }
+</style>
+<header><h1>E1003 · {{ panel_mode }}</h1><output id="status">Loading frame…</output></header>
+<div id="panel"><canvas width="{{ width }}" height="{{ height }}" aria-label="E1003 display"></canvas>
+<div id="targets"></div></div>
+<script type="module">
+const base = {{ base|tojson }};
+const headers = {Authorization: "Bearer " + {{ token|tojson }}};
+const status = document.querySelector("#status");
+const targets = document.querySelector("#targets");
+const canvas = document.querySelector("canvas");
+const ctx = canvas.getContext("2d");
+let current = "";
+let eventId = Date.now() % 0x7fffffff;
+
+async function get(url, options) {
+  const local = new URL(url, location.href);
+  if (local.origin !== location.origin) throw Error("Unexpected frame origin");
+  const response = await fetch(local, {cache: "no-store", ...options});
+  if (!response.ok) throw Error(local.pathname + " returned " + response.status);
+  return response;
+}
+
+function draw(packed) {
+  const image = ctx.createImageData(canvas.width, canvas.height);
+  if (packed.length * 8 !== image.data.length) throw Error("Unexpected E1003 frame size");
+  for (let pixel = 0; pixel < packed.length * 2; pixel++) {
+    const byte = packed[pixel >> 1];
+    const gray = 17 * ((pixel % 2) ? byte & 15 : byte >> 4);
+    const i = 4 * pixel;
+    image.data[i] = image.data[i+1] = image.data[i+2] = gray;
+    image.data[i+3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+async function poll() {
+  const frame = await (await get(base + "/frame", {headers})).json();
+  const version = frame.render_id + "/" + (frame.manifest?.digest ?? "");
+  if (version === current) return;
+  let regions = [];
+  if (frame.manifest) {
+    const manifest = await (await get(frame.manifest.url, {headers})).json();
+    if (manifest.manifest_digest !== frame.manifest.digest) return;
+    regions = manifest.regions;
+  }
+  const bytes = await (await get(frame.url)).arrayBuffer();
+  draw(new Uint8Array(bytes));
+  const buttons = regions.filter(r => r.gestures.tap).map((region, index) => {
+    const {x, y, w, h} = region.rect;
+    const button = document.createElement("button");
+    button.ariaLabel = "Complete task " + (index + 1);
+    Object.assign(button.style, {left: 100*x/canvas.width+"%", top: 100*y/canvas.height+"%",
+      width: 100*w/canvas.width+"%", height: 100*h/canvas.height+"%"});
+    button.onclick = async () => {
+      try {
+        const response = await get(base + "/tap", {method: "POST",
+          headers: {...headers, "Content-Type": "application/json"},
+          body: JSON.stringify({digest: frame.render_id, region_id: region.id,
+            gesture: "tap", event_id: ++eventId})});
+        const result = await response.json();
+        status.textContent = result.outcome === "ok" ? "Tap accepted · waiting for frame" : result.outcome;
+      } catch (err) { status.textContent = err.message }
+    };
+    return button;
+  });
+  targets.replaceChildren(...buttons);
+  current = version;
+  status.textContent = buttons.length ? "Click an open task to complete it" : "";
+}
+
+async function refresh() {
+  try { await poll() } catch (err) { status.textContent = err.message }
+  setTimeout(refresh, 850);
+}
+refresh();
+</script>
+</html>
